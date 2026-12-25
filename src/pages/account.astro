@@ -1,6 +1,5 @@
 ---
 import Site from '../layouts/Site.astro';
-import { SignIn } from '@/components/auth/KleapAuth';
 ---
 <Site title="Customer Account — Mutant Labs Storefront" description="Log in to your Mutant Labs customer account or create an account to get started.">
   <main class="mx-auto w-full max-w-7xl flex-1 px-5 py-12 sm:py-20">
@@ -8,8 +7,125 @@ import { SignIn } from '@/components/auth/KleapAuth';
       <p class="mb-3 text-xs font-bold uppercase tracking-widest text-primary">Mutant Labs</p>
       <h1 id="customer-account" class="text-3xl font-black tracking-tight sm:text-4xl">Customer account</h1>
       <p class="mb-8 mt-3 text-muted-foreground">Log in or create an account. You can still browse the store without signing in.</p>
-      <SignIn client:only="react" redirectTo="/" allowSignUp={true} />
+      <div id="customer-session" hidden class="space-y-4">
+        <p id="customer-session-label" class="text-sm text-muted-foreground"></p>
+        <button id="customer-signout" type="button" class="rounded-lg border border-border px-4 py-2 font-semibold">Sign out</button>
+      </div>
+      <div id="customer-auth" class="grid gap-4">
+        <form id="customer-credentials" class="grid gap-4" method="post">
+          <label id="customer-name" hidden class="text-sm font-semibold">Name<input disabled name="name" autocomplete="name" class="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" /></label>
+          <label id="customer-email" class="text-sm font-semibold">Email<input required type="email" name="email" autocomplete="email" class="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" /></label>
+          <label id="customer-password" class="text-sm font-semibold">Password<input required type="password" name="password" autocomplete="current-password" class="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2" /></label>
+          <button id="customer-submit" disabled type="submit" class="rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground disabled:opacity-60">Sign in</button>
+        </form>
+        <button id="customer-google" disabled type="button" class="rounded-lg border border-border px-4 py-2 font-semibold disabled:opacity-60">Continue with Google</button>
+        <div class="flex flex-wrap gap-2">
+          <button id="customer-switch" type="button" class="rounded-lg border border-border px-3 py-2 text-sm font-semibold">Create account</button>
+          <button id="customer-forgot" type="button" class="rounded-lg border border-border px-3 py-2 text-sm font-semibold">Forgot password?</button>
+        </div>
+        <p id="customer-status" role="status" class="text-sm text-muted-foreground">Connecting to customer accounts…</p>
+      </div>
       <p class="mt-6 border-t border-border pt-4 text-sm text-muted-foreground"><a class="font-semibold text-primary underline" href="/#catalog">Continue browsing as a guest</a></p>
     </section>
   </main>
 </Site>
+<script is:inline>
+  (() => {
+    const form = document.querySelector('#customer-credentials');
+    const name = form.elements.namedItem('name');
+    const email = form.elements.namedItem('email');
+    const password = form.elements.namedItem('password');
+    const submit = document.querySelector('#customer-submit');
+    const google = document.querySelector('#customer-google');
+    const toggle = document.querySelector('#customer-switch');
+    const forgot = document.querySelector('#customer-forgot');
+    const status = document.querySelector('#customer-status');
+    const params = new URLSearchParams(location.search);
+    const token = params.get('token');
+    const nextPage = params.get('next') === 'desk' ? '/owner' : '/account';
+    const panel = document.querySelector('#customer-auth');
+    const session = document.querySelector('#customer-session');
+    const sessionLabel = document.querySelector('#customer-session-label');
+    const signout = document.querySelector('#customer-signout');
+    const checkSession = async () => {
+      const result = await auth.getSession();
+      const user = result?.data?.user;
+      if (!user) return false;
+      if (nextPage === '/owner') { location.assign(nextPage); return true; }
+      panel.style.display = 'none';
+      session.hidden = false;
+      sessionLabel.textContent = `Signed in as ${user.email}`;
+      return true;
+    };
+    signout.onclick = async () => {
+      signout.disabled = true;
+      try {
+        const result = await auth.signOut();
+        if (result?.error) throw Error();
+        location.assign('/account');
+      } catch { sessionLabel.textContent = 'Could not sign out. Please try again.'; }
+      finally { signout.disabled = false; }
+    };
+    let mode, auth, busy = false;
+    function render(next) {
+      mode = next;
+      const signup = mode === 'signup', reset = mode === 'reset', recovery = mode === 'forgot';
+      name.closest('label').hidden = name.disabled = !signup;
+      name.required = signup;
+      email.closest('label').hidden = email.disabled = reset;
+      password.closest('label').hidden = password.disabled = recovery;
+      password.autocomplete = signup || reset ? 'new-password' : 'current-password';
+      password.minLength = signup || reset ? 8 : 0;
+      password.value = '';
+      submit.textContent = signup ? 'Create account' : reset ? 'Set new password' : recovery ? 'Send reset link' : 'Sign in';
+      toggle.textContent = mode === 'signin' ? 'Create account' : 'Back to sign in';
+      forgot.hidden = mode !== 'signin';
+      google.hidden = reset || recovery;
+    }
+    render(token ? 'reset' : 'signin');
+    toggle.onclick = () => { if (!busy) render(mode === 'signin' ? 'signup' : 'signin'); };
+    forgot.onclick = () => { if (!busy) render('forgot'); };
+    const unavailable = setTimeout(() => { if (!auth) status.textContent = 'Customer accounts could not connect. You can still browse as a guest.'; }, 5000);
+    document.querySelector('#customer-auth').addEventListener('customer-auth-ready', (event) => {
+      clearTimeout(unavailable);
+      auth = event.detail;
+      submit.disabled = google.disabled = !auth;
+      status.textContent = auth ? '' : 'Customer accounts are unavailable. You can still browse as a guest.';
+      if (auth && !token) void checkSession().catch(() => { status.textContent = 'Could not check your session. You can still try signing in.'; });
+    });
+    async function run(action, success) {
+      if (!auth || busy) return;
+      busy = submit.disabled = google.disabled = true;
+      status.textContent = 'Please wait…';
+      try {
+        const result = await action();
+        if (result?.error) { status.textContent = result.error.message || 'This request could not be completed.'; return; }
+        await success(result);
+      } catch { status.textContent = 'Could not reach customer accounts. Please try again.'; }
+      finally { busy = submit.disabled = google.disabled = false; }
+    }
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const address = email.value.trim();
+      const secret = password.value;
+      if (mode === 'signup') run(() => auth.signUp.email({ email: address, password: secret, name: name.value.trim() }), async () => {
+        if (!await checkSession()) { render('signin'); status.textContent = 'Account created. Check your email if verification is required, then sign in.'; }
+      });
+      else if (mode === 'reset') run(() => auth.resetPassword({ token, newPassword: secret }), () => {
+        history.replaceState(null, '', location.pathname);
+        render('signin'); status.textContent = 'Password updated. You can now sign in.';
+      });
+      else if (mode === 'forgot') run(() => auth.requestPasswordReset({ email: address, redirectTo: location.origin + location.pathname }), () => {
+        status.textContent = 'If an account exists for that email, a reset link will be sent.';
+      });
+      else run(() => auth.signIn.email({ email: address, password: secret }), async () => {
+        if (!await checkSession()) status.textContent = 'Sign-in did not start a session. Please try again.';
+      });
+    });
+    google.onclick = () => run(() => auth.signIn.social({ provider: 'google', callbackURL: location.origin + (nextPage === '/owner' ? '/account?next=desk' : '/account') }), () => { status.textContent = 'Opening Google sign-in…'; });
+  })();
+</script>
+<script>
+  import { getKleapDb } from '@/lib/kleap-db';
+  document.querySelector('#customer-auth')?.dispatchEvent(new CustomEvent('customer-auth-ready', { detail: getKleapDb()?.auth ?? null }));
+</script>

@@ -1,6 +1,5 @@
 "use client";
 
-import { getKleapDb } from '@/lib/kleap-db';
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 /**
@@ -701,26 +700,26 @@ export default function KleapForm({
           setErrorText('Choose a shipping method and payment method.');
           throw new Error('selection');
         }
-        if (!getKleapDb()) {
-          setErrorText('The order desk is unavailable. Your order has not been submitted; please try again later.');
-          throw new Error('storage');
-        }
         body.set('order_id', orderId);
       }
       if (review) {
-        const { data, error } = await getKleapDb()!.rpc('submit_review_order', {
-          p_id: orderId, p_customer: String(body.get('name') ?? ''), p_email: String(body.get('email') ?? ''),
-          p_cart: JSON.parse(String(body.get('review_cart_lines') ?? '[]')), p_method: String(body.get('payment_method') ?? ''),
-          p_reference: String(body.get('payment_reference') ?? ''), p_shipping: String(body.get('shipping_method') ?? ''),
-          p_packaging: body.has('packaging'), p_address: String(body.get('address') ?? body.get('shipping_address') ?? ''),
-        });
-        if (error || data !== true) {
-          const reason = error?.message ?? '';
+        submittedOrder.current = { id: orderId, signature };
+        const response = await fetch('/cart', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+            p_id: orderId, p_customer: String(body.get('name') ?? ''), p_email: String(body.get('email') ?? ''),
+            p_cart: JSON.parse(String(body.get('review_cart_lines') ?? '[]')), p_method: String(body.get('payment_method') ?? ''),
+            p_reference: String(body.get('payment_reference') ?? ''), p_shipping: String(body.get('shipping_method') ?? ''),
+            p_packaging: body.has('packaging'), p_address: String(body.get('address') ?? body.get('shipping_address') ?? ''),
+          }),
+        }).catch(() => null);
+        const result = await response?.json().catch(() => null);
+        if (!response?.ok || result?.saved !== true) {
+          const reason = result?.error ?? '';
           setErrorText(reason.includes('order_limit') ? 'This email has reached the order limit. Try again later.' : reason.includes('unavailable_items') ? 'There is not enough available stock for your selection. Reduce quantities or choose a smaller pack. If you already paid, do not send another payment; contact us with your payment reference.' : reason.includes('invalid_order') ? 'Check your delivery and payment details, then try again.' : 'Your order could not be confirmed. Keep your payment reference and do not send another payment.');
           throw new Error('order');
         }
       }
-      const res = reuse ? new Response(null, { status: 204 }) : await fetch(FORMS_ENDPOINT, { method: "POST", body }).catch(error => { if (!review) throw error; return new Response(null, { status: 503 }); });
+      const res = await fetch(FORMS_ENDPOINT, { method: "POST", body }).catch(error => { if (!review) throw error; return new Response(null, { status: 503 }); });
       if (!res.ok && !review) {
         // The server says why (file too large, refused type, too many…):
         // show it, and keep everything the visitor typed.
