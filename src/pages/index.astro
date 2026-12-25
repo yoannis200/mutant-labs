@@ -5,12 +5,17 @@ import LabCatalog from '../components/LabCatalog';
 ---
 <Site title="Mutant Labs — Best Sellers & Product Catalogue" description="Browse Mutant Labs best sellers, explore the product catalogue by category, or get in touch with a question about the storefront.">
 <main class="flex-1">
-<section class="store-hero"><div class="mx-auto grid max-w-7xl items-center gap-9 px-5 py-12 md:grid-cols-[1.15fr_.85fr] md:py-20">
-<div><p class="mb-4 text-xs font-bold uppercase tracking-[.22em] text-red-300">Mutant Pharmaceutical</p><h1 class="text-5xl font-black leading-[.96] tracking-[-.055em] sm:text-7xl">Explore the<br/> catalogue<span class="text-red-400">.</span></h1><p class="mt-5 max-w-sm text-base text-neutral-300">Browse Mutant Labs by category. Strictly for laboratory research use.</p><a class="mt-7 inline-flex items-center gap-5 rounded-md bg-primary px-5 py-3 font-bold text-primary-foreground hover:bg-red-800" href="#catalog">Explore products <span aria-hidden="true">→</span></a></div>
-<figure class="overflow-hidden rounded-xl bg-[#fcfcfc] shadow-2xl"><img class="block h-auto w-full" src="/uploads/chat-9f8cb3fa42f983e213d51aa9956328f3a958d14836ffc35fc96188dac8ed5d67.webp" alt="Mutant Pharmaceutical logo in red and black" width="1734" height="907" fetchpriority="high"/></figure>
-</div></section>
+<section class="store-hero" aria-labelledby="store-title">
+  <div class="hero-content mx-auto max-w-7xl px-5">
+    <p class="hero-label">The Mutant Labs collection</p>
+    <h1 id="store-title">High quality<br class="hidden sm:block" /> niche pharma</h1>
+    <p class="hero-intro">Strictly for laboratory research use.</p>
+    <a class="hero-link" href="#quality">Our standards <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+<section id="catalog" class="scroll-mt-24 border-b border-border bg-card"><div class="mx-auto max-w-7xl px-5 py-7 md:py-10"><LabCatalog client:only="react" bestSellers /></div></section>
 <div class="border-b border-border bg-background"><div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-2 px-5 py-4 text-sm font-semibold"><a class="hover:text-primary" href="#research-use">21+ · Research use only</a><a class="hover:text-primary" href="#dispatch">24-hour dispatch target</a><a class="hover:text-primary" href="#contact">24/7 support <span aria-hidden="true">↗</span></a></div></div>
-<section id="catalog" class="scroll-mt-24 border-y border-border bg-card"><div class="mx-auto max-w-7xl px-5 py-12"><LabCatalog client:only="react" bestSellers /></div></section>
+<section id="quality" aria-labelledby="quality-title" class="scroll-mt-24 border-b border-border bg-card"><div class="mx-auto grid max-w-7xl gap-8 px-5 py-14 md:grid-cols-[1fr_1.65fr] md:py-20"><div><p class="text-xs font-bold uppercase tracking-[.24em] text-primary">The Mutant Labs standard</p><h2 id="quality-title" class="mt-3 text-4xl font-black tracking-tight">Quality starts before the vial.</h2></div><div class="grid gap-4 sm:grid-cols-2"><article class="rounded-xl border border-border bg-background p-6"><p class="text-xs font-bold tracking-widest text-primary">01 / PREPARATION</p><h3 class="mt-3 text-lg font-bold">Brewing standards</h3><p class="mt-2 text-sm leading-relaxed text-muted-foreground">Our preparation standards focus on a controlled workspace, consistent handling, and individual attention to each vial.</p></article><article class="rounded-xl border border-border bg-background p-6"><p class="text-xs font-bold tracking-widest text-primary">02 / DOCUMENTATION</p><h3 class="mt-3 text-lg font-bold">Batch testing</h3><p class="mt-2 text-sm leading-relaxed text-muted-foreground">Testing details matter at the batch level. <a class="font-semibold text-primary underline underline-offset-4" href="#contact">Ask about available testing documentation</a> for the specific batch you’re considering.</p></article></div></div></section>
 <section id="research-use" aria-labelledby="research-use-title" class="border-b border-border bg-background">
   <div class="mx-auto grid max-w-7xl gap-7 px-5 py-12 md:grid-cols-[1fr_2fr]">
     <div><p class="text-xs font-bold uppercase tracking-widest text-primary">Store information</p><h2 id="research-use-title" class="mt-2 text-3xl font-black tracking-tight">Before you order</h2></div>
@@ -33,4 +38,14 @@ import LabCatalog from '../components/LabCatalog';
 <section id="contact" class="mx-auto grid max-w-7xl scroll-mt-24 gap-8 px-5 py-14 md:grid-cols-2"><div><p class="font-mono text-xs font-bold tracking-[.2em] text-primary">02 / GET IN TOUCH</p><h2 class="mt-2 text-4xl font-black tracking-tight">Talk to Mutant Labs</h2><p class="mt-3 text-muted-foreground">Questions about the collection? Send us a message.</p></div><KleapForm client:load formId="contact" title="Send a message" fields={[{name:'name',label:'Name',type:'text',required:true},{name:'email',label:'Email',type:'email',required:true},{name:'message',label:'Message',type:'textarea',required:true}]} submitText="Send message" /></section>
 </main>
 </Site>
-<style>.store-hero{color:#fff;background:radial-gradient(ellipse at 85% 0%,#65131c 0%,transparent 53%),linear-gradient(115deg,#121214,#211317);border-bottom:3px solid #cf1424}.store-hero p:first-child{color:#ffbbc0}.store-hero h1{color:#fff}.store-hero h1 span{color:#ff686f}</style>
+<style>
+.store-hero{position:relative;overflow:hidden;background:#fbf8f6;color:#241a1c;border-bottom:1px solid #e8dfdf;isolation:isolate}
+.store-hero::before{content:'';position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 92% 20%,#efdedc 0%,transparent 55%)}
+.hero-content{padding-block:clamp(2rem,5vw,4.5rem)}
+.hero-label{color:#8f2337;font-size:.7rem;font-weight:750;letter-spacing:.21em;text-transform:uppercase;display:flex;align-items:center;gap:.65rem}
+.hero-label::before{content:'';width:1.75rem;height:1px;background:currentColor}
+.store-hero h1{margin-top:.7rem;font-size:clamp(2.6rem,6.6vw,5.75rem);letter-spacing:-.055em;line-height:.98;font-weight:650;color:#241a1c;text-wrap:balance}
+.hero-intro{margin-top:1rem;color:#5e5053;font-size:1rem}
+.hero-link{display:inline-flex;align-items:center;gap:.45rem;margin-top:.85rem;padding-block:.3rem;color:#8f2337;font-weight:650;font-size:.875rem;text-decoration:underline;text-underline-offset:.25em}
+.hero-link:hover{color:#571326}
+</style>
