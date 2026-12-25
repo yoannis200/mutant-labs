@@ -41,34 +41,59 @@ export default function LabCatalog({ detail = false, category, bestSellers = fal
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('Loading catalogue…');
   useEffect(() => {
-    const db = getKleapDb();
-    if (!db) { setStatus(bestSellers ? 'No best sellers yet.' : 'No products listed yet.'); return; }
-    async function load() {
+    let cancelled = false;
+    let activeRequest: AbortController | undefined;
+    const load = async () => {
       setStatus('Loading catalogue…');
       const id = location.hash.slice(1) || new URLSearchParams(location.search).get('id');
-      const { data, error } = await db!.from('products').select('*').order('id');
-      if (error) throw error;
-      const [salesResult, stockResult] = await Promise.allSettled([
-        bestSellers ? db!.rpc('verified_product_sales', {}) : null,
-        db!.rpc('available_product_packs', {}),
-      ]);
-      const ranking = salesResult.status === 'fulfilled' ? salesResult.value : null;
-      const availability = stockResult.status === 'fulfilled' ? stockResult.value : null;
-      const stock = new Map((Array.isArray(availability?.data) ? availability.data as {product_id: string; available_packs: number}[] : []).map(row => [row.product_id, Number(row.available_packs)]));
-      const salesRows = Array.isArray(ranking?.data) ? ranking.data as {product_id: string; quantity: number}[] : [];
-      setSales(new Map(salesRows.map(row => [row.product_id, Number(row.quantity)])));
-      const products = ((data ?? []) as Product[]).filter(p => !p.is_example).map(p => ({...p, stock: stock.get(p.id) ?? 0}));
+      activeRequest?.abort();
+      const controller = new AbortController();
+      activeRequest = controller;
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      try {
+      let data: unknown;
+      try {
+        const response = await fetch('/product', { headers: { Accept: 'application/json' }, signal: controller.signal });
+        if (!response.ok) throw new Error('Catalogue unavailable');
+        data = await response.json();
+        if (!Array.isArray(data)) throw new Error('Invalid catalogue');
+      } catch (error) {
+        const db = getKleapDb();
+        if (!db || controller.signal.aborted) throw error;
+        const result = await db.from('products').select('*').order('id').abortSignal(controller.signal);
+        if (result.error) throw result.error;
+        data = result.data;
+      }
+      if (cancelled || activeRequest !== controller) return;
+      const products = ((data ?? []) as Product[]).filter(p => !p.is_example).map(p => ({...p, stock: p.stock == null ? 0 : Number(p.stock)}));
       const selected = detail && id ? products.find(p => String(p.id) === id) : undefined;
       const visible = detail && id ? selected ? products.filter(p => groupKey(p) === groupKey(selected)) : [] : category ? products.filter(p => p.category.toLowerCase().trim() === category.toLowerCase()) : products;
       if (bestSellers) setFeaturedOrder(new Map([...new Set(visible.map(groupKey))].map(key => [key, Math.random()])));
       setRows(visible);
       setStatus(visible.length ? '' : detail && id ? 'Product not found.' : bestSellers ? 'No best sellers yet.' : 'No products listed yet.');
-    }
-    void load().catch(error => {
-      setStatus(`The catalogue could not load. ${error instanceof Error ? error.message : 'Please try again shortly.'}`);
+      const db = getKleapDb();
+      if (db && !bestSellers) void Promise.resolve(db.rpc('available_product_packs', {})).then(({data}) => {
+        if (cancelled || !Array.isArray(data)) return;
+        const availability = new Map((data as {product_id: string; available_packs: number}[]).map(row => [String(row.product_id), Number(row.available_packs)]));
+        setRows(current => current.map(p => ({...p, stock: availability.get(String(p.id)) ?? p.stock})));
+      }).catch(() => {});
+      if (db && bestSellers) void Promise.resolve(db.rpc('verified_product_sales', {})).then(({data}) => {
+        if (!cancelled && Array.isArray(data)) setSales(new Map((data as {product_id: string; quantity: number}[]).map(row => [String(row.product_id), Number(row.quantity)])));
+      }).catch(() => {});
+      } finally {
+        clearTimeout(timeout);
+      }
+    };
+    const refresh = () => void load().catch(() => {
+      if (!cancelled) setStatus('The catalogue could not load. Please try again shortly.');
     });
-    if (detail) window.addEventListener('hashchange', load);
-    return () => window.removeEventListener('hashchange', load);
+    refresh();
+    if (detail) window.addEventListener('hashchange', refresh);
+    return () => {
+      cancelled = true;
+      activeRequest?.abort();
+      window.removeEventListener('hashchange', refresh);
+    };
   }, [detail, category, bestSellers]);
   const detailId = location.hash.slice(1) || new URLSearchParams(location.search).get('id');
   const isDetail = detail && !!detailId;
