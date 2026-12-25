@@ -16,7 +16,27 @@ export default function OwnerInventory(){
  const [panel,setPanel]=useState<'stock'|'options'|'listing'>('stock');
  const dirty=selected?.id?(!!packParent||JSON.stringify(draft)!==JSON.stringify(rows.find(row=>row.id===selected.id))||stock!==(selected.stock==null?'':String(selected.stock))||selected.pack_label!==rows.find(row=>row.id===selected.id)?.pack_label||availability!==(selected.availability==='preorder'?'preorder':selected.stock&&selected.availability==='out_of_stock'?'out_of_stock':'available')):JSON.stringify(draft)!==JSON.stringify(blank)||stock!==''||availability!=='available';
  const canLeave=()=>!busy&&(!dirty||window.confirm('Discard unsaved changes to this product?'));
- useEffect(()=>{let current=true;const db=getKleapDb(); if(!db){setMessage('Inventory is unavailable.');return;} void (async()=>{const {data,error}=await db.from('products').select('id,name,description,category,price,image,gallery_urls,group_name,pack_count,units_sold,pack_label,stock,availability').eq('is_example',false).order('name');if(current){setRows((data??[]) as Product[]);setMessage(error?'Could not load inventory.':'');}})();return()=>{current=false;};},[]);
+ useEffect(()=>{
+  const db=getKleapDb();
+  if(!db){setMessage('Inventory is unavailable.');return;}
+  let current=true, request=0;
+  const load=async()=>{
+   if(dialog.current?.open)return;
+   const version=++request;
+   try{
+    const {data,error}=await db.from('products').select('id,name,description,category,price,image,gallery_urls,group_name,pack_count,units_sold,pack_label,stock,availability').eq('is_example',false).order('name');
+    if(!current||version!==request||dialog.current?.open)return;
+    if(error)throw error;
+    setRows((data??[]) as Product[]);
+    setMessage('');
+   }catch{
+    if(current&&version===request&&!dialog.current?.open)setMessage('Could not load the latest inventory. Reopen Inventory to try again.');
+   }
+  };
+  void load();
+  window.addEventListener('focus',load);
+  return()=>{current=false;window.removeEventListener('focus',load);};
+ },[]);
  async function save(){if(!selected||busy)return; const quantity=stock.trim() ? Number(stock) : null;if((draft.gallery_urls??[]).some(url=>url.trim()&&!validGalleryImage(url.trim()))){setResult('Choose a supported image file or use a direct HTTPS link.');return;}if(!draft.name.trim()||!Number.isFinite(draft.price)||draft.price<0){setResult('Enter a product name and a valid price.');return;}if(quantity!==null&&(!Number.isInteger(quantity)||quantity<0||quantity>2147483647)){setResult('Enter a valid whole stock quantity.');return;} const db=getKleapDb();if(!db)return;setBusy(true);setResult('');try{if(packParent){const label=selected.pack_label?.trim()||(draft.pack_count===1?'Single item':`${draft.pack_count}-pack`);if(!Number.isInteger(draft.pack_count)||Number(draft.pack_count)<(packParent.pack_count??1)+1){setResult(`Enter a whole pack size larger than the main option (${packParent.pack_count??1}).`);return;}const {data,error}=await db.rpc('add_product_pack',{parent_id:packParent.id,label,units:draft.pack_count,pack_price:draft.price,pack_stock:quantity??0,pack_availability:availability});const saved=(data??[]) as Product[];if(error||saved.length!==2){setResult('Could not add this option. Check that its name is unique for this product.');return;}setRows(prev=>[...prev.map(r=>r.id===packParent.id?saved[0]:r),saved[1]]);setMessage(`Added ${label} to ${packParent.group_name||packParent.name}.`);dialog.current?.close();return;}const values={name:draft.name.trim(),description:draft.description,category:draft.category,price:draft.price,image:draft.image||null,gallery_urls:(draft.gallery_urls??[]).map(url=>url.trim()).filter(validGalleryImage),group_name:draft.group_name?.trim()||null,pack_label:selected.pack_label?.trim()||null,pack_count:draft.pack_count,stock:quantity,availability:!selected.id||isStockSource(selected)?quantity===null||quantity===0?'out_of_stock':availability:availability};const table=db.from('products');let update=selected.id?table.update(values).eq('id',selected.id).eq('availability',selected.availability):table.insert(values);if(selected.id)update=selected.stock==null?update.is('stock',null):update.eq('stock',selected.stock);const {data,error}=await update.select('id,name,description,category,price,image,gallery_urls,group_name,pack_count,units_sold,pack_label,stock,availability');if(error||!data?.length){setResult('Stock could not be saved. Reopen Inventory to check for a newer change.');return;}setRows(prev=>selected.id?prev.map(r=>r.id===selected.id?data[0] as Product:r):[...prev,data[0] as Product]);setMessage(`Saved ${draft.name}. Changes appear in the storefront on its next load.`);dialog.current?.close();}finally{setBusy(false);}}
  const isStockSource=(row:Product)=>!rows.some(other=>other.id!==row.id&&row.group_name&&other.group_name===row.group_name&&other.category===row.category&&((other.pack_count??1)<(row.pack_count??1)||((other.pack_count??1)===(row.pack_count??1)&&other.id<row.id)));
  const state=(row:Product)=>{const source=isStockSource(row)?row:rows.find(other=>other.category===row.category&&other.group_name===row.group_name&&isStockSource(other));return Number(source?.stock??0)<(row.pack_count??1)||source?.availability==='out_of_stock'||row.availability==='out_of_stock'?'Out of stock':row.availability==='preorder'||source?.availability==='preorder'?'Pre-order':'In stock';};

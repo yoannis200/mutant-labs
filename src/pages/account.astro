@@ -1,0 +1,14 @@
+---
+import Site from '../layouts/Site.astro';
+import { SignIn, UserButton } from '@/components/auth/KleapAuth';
+---
+<Site title="Customer Account — Mutant Labs Storefront" description="Log in to your Mutant Labs customer account or create an account to get started.">
+  <main class="mx-auto w-full max-w-7xl flex-1 px-5 py-12 sm:py-20">
+    <section class="mx-auto max-w-lg rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-10">
+      <p class="mb-3 text-xs font-bold uppercase tracking-widest text-primary">Mutant Labs</p>
+      <h1 id="customer-account" class="text-3xl font-black tracking-tight sm:text-4xl">Customer account</h1>
+      <p class="mb-8 mt-3 text-muted-foreground">Log in or create an account. You can still browse the store without signing in.</p>
+      <SignIn client:only="react" redirectTo="/" />
+    </section>
+  </main>
+</Site>

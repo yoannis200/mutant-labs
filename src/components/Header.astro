@@ -37,6 +37,7 @@ const path = Astro.url.pathname.replace(/\/+$/, "") || "/";
           </nav>
         )
       }
+      <a id="store-account-link" href="/account" aria-current={path === '/account' ? 'page' : undefined} class="rounded-md border border-border px-2 py-2 text-sm font-bold hover:border-primary sm:px-3">Account</a>
       <CartLink client:load lang="en" href="/cart" className="shrink-0 border border-border bg-card px-3 py-2 text-sm font-bold" />
       {
         links.length > 0 && (
