@@ -85,19 +85,29 @@ import Site from '../layouts/Site.astro';
     render(token ? 'reset' : 'signin');
     toggle.onclick = () => { if (!busy) render(mode === 'signin' ? 'signup' : 'signin'); };
     forgot.onclick = () => { if (!busy) render('forgot'); };
-    const unavailable = setTimeout(() => { if (!auth) status.textContent = 'Customer accounts could not connect. You can still browse as a guest.'; }, 5000);
-    document.querySelector('#customer-auth').addEventListener('customer-auth-ready', (event) => {
-      clearTimeout(unavailable);
-      auth = event.detail;
-      submit.disabled = google.disabled = !auth;
-      status.textContent = auth ? '' : 'Customer accounts are unavailable. You can still browse as a guest.';
-      if (auth && !token) void checkSession().catch(() => { status.textContent = 'Could not check your session. You can still try signing in.'; });
-    });
+    async function connect() {
+      try {
+        const detail = await window.customerAccountConnection?.();
+        if (!detail) throw Error();
+        auth = detail.auth;
+        status.textContent = '';
+        if (!token) void checkSession().catch(() => { status.textContent = 'Could not check your session. You can still try signing in.'; });
+        return true;
+      } catch {
+        status.textContent = 'Customer accounts could not connect. Please try again or continue browsing as a guest.';
+        return false;
+      }
+    }
+    window.addEventListener('customer-auth-ready', () => { if (!auth && !busy) void connect(); });
+    if (window.customerAccountConnection) void connect();
+    submit.disabled = google.disabled = false;
+    status.textContent = '';
     async function run(action, success) {
-      if (!auth || busy) return;
+      if (busy) return;
       busy = submit.disabled = google.disabled = true;
       status.textContent = 'Please wait…';
       try {
+        if (!auth && !await connect()) return;
         const result = await action();
         if (result?.error) { status.textContent = result.error.message || 'This request could not be completed.'; return; }
         await success(result);
@@ -126,6 +136,10 @@ import Site from '../layouts/Site.astro';
   })();
 </script>
 <script>
-  import { getKleapDb } from '@/lib/kleap-db';
-  document.querySelector('#customer-auth')?.dispatchEvent(new CustomEvent('customer-auth-ready', { detail: getKleapDb()?.auth ?? null }));
+  const accountWindow = window as Window & { customerAccountConnection?: () => Promise<ReturnType<typeof import('@/lib/kleap-db').getKleapDb> | null> };
+  accountWindow.customerAccountConnection = async () => {
+    const { getKleapDb } = await import('@/lib/kleap-db');
+    return getKleapDb();
+  };
+  window.dispatchEvent(new Event('customer-auth-ready'));
 </script>
