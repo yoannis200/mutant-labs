@@ -1,0 +1,34 @@
+---
+// The site footer — ONE copy, rendered for every page by src/layouts/Site.astro.
+// Starter: replace the name and add this business's real details (address,
+// hours, contact). The links come from the ONE list at the top of
+// src/layouts/Site.astro, the same as the header's. Same container as the
+// header. Never invent facts.
+import { ManagementDeskLink } from './OwnerOrders';
+interface Props {
+  links?: { href: string; label: string }[];
+}
+// eslint-disable-next-line no-undef -- Astro is the component global
+const { links = [] } = Astro.props;
+const brand = "Mutant Labs";
+const year = new Date().getFullYear();
+---
+
+<footer class="border-t border-border">
+  <div class="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+    <p class="font-medium text-foreground">{brand}</p>
+    {
+      links.length > 0 && (
+        <nav class="flex flex-wrap gap-x-6 gap-y-2" aria-label="Footer">
+          {links.map((l) => (
+            <a href={l.href} class="transition-colors hover:text-foreground">
+              {l.label}
+            </a>
+          ))}
+          <ManagementDeskLink client:only="react" />
+        </nav>
+      )
+    }
+    <p>© {year} {brand}</p>
+  </div>
+</footer>

@@ -1,0 +1,141 @@
+---
+import Site from '../layouts/Site.astro';
+import CartShipping from '../components/CartShipping';
+const countries = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+const states = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
+const regions = new Intl.DisplayNames(['en'], {type:'region'});
+const methods = [
+  { name: 'Venmo', icon: 'ᴠᴇɴᴍᴏ', address: '@Jorgaq-T' },
+  { name: 'Cash App', icon: '$', address: '$YamayaDoctor' },
+  { name: 'USDC SOL (Solana)', icon: '◎', network: 'Solana', address: '8zJYcDN7HyjFwqW555tFgv63wFmv5UEX8NEhGq1NbLHA', guidance: 'Use USDC (SPL) on Solana, not native SOL.' },
+  { name: 'USDC ETH (Ethereum)', icon: '◎', network: 'Ethereum', address: '0xab18d869F81dB6b081fFA8865e17ADcf26920581', guidance: 'Use USDC (ERC-20) on Ethereum, not native ETH.' },
+  { name: 'Bitcoin (BTC)', icon: '₿', network: 'Bitcoin', address: 'bc1qnpzf8g2a6rq05v83qqpzw9dauqummk8zkqzadx' },
+  { name: 'Solana (SOL)', icon: '≋', network: 'Solana', address: '8zJYcDN7HyjFwqW555tFgv63wFmv5UEX8NEhGq1NbLHA', guidance: 'Use native SOL on Solana, not USDC.' },
+];
+---
+<Site title="Your Cart — Mutant Labs Lab Accessories Store" description="Review your Mutant Labs cart, update quantities and submit your order request for lab accessories and bench essentials."><main class="mx-auto w-full max-w-7xl flex-1 px-5 py-12"><p class="font-mono text-xs font-bold tracking-[.2em] text-primary">ORDER DESK</p><h1 class="mb-8 mt-2 text-5xl font-black tracking-tight">Your cart</h1><div id="checkout-options" hidden><section aria-labelledby="shipping-heading" class="rounded-lg border border-[#dad8e7] bg-[#ededfa] p-4 text-sm text-[#17182b] shadow-sm"><h2 id="shipping-heading" class="mb-3 font-bold">Shipping <span class="text-red-600">*</span></h2><div class="grid gap-1.5" role="radiogroup" aria-labelledby="shipping-heading">
+  <label class="flex items-center gap-2 rounded-md border border-[#dad8e7] px-2.5 py-2"><input type="radio" name="shipping_method" value="USA domestic" data-fee="20" required /><span>U.S. domestic</span><strong class="ml-auto shrink-0">$20.00</strong></label>
+  <label class="flex items-center gap-2 rounded-md border border-[#dad8e7] px-2.5 py-2"><input type="radio" name="shipping_method" value="International shipping" data-fee="50" required /><span>International</span><strong class="ml-auto shrink-0">$50.00</strong></label>
+</div><fieldset id="delivery-fields" hidden class="mt-4 rounded-lg border border-[#dad8e7] bg-[#f1effb] p-4 text-sm text-[#17182b] [&_input]:w-full [&_input]:rounded [&_input]:border [&_input]:border-[#dad8e7] [&_input]:bg-white [&_input]:p-2 [&_select]:w-full [&_select]:rounded [&_select]:border [&_select]:border-[#dad8e7] [&_select]:bg-white [&_select]:p-2" disabled>
+  <h3 class="mb-1 text-base font-bold">Delivery address</h3><p id="delivery-hint" class="mb-4 text-xs"></p>
+  <div class="grid gap-3 [&_label]:min-w-0 [&_label]:font-medium [&_label>input]:mt-1 [&_label>select]:mt-1 [&_input]:font-normal [&_select]:font-normal" >
+    <label hidden>Destination country<select id="delivery-country" autocomplete="shipping country" disabled><option value="">Select a country</option>{countries.map(code=>({code,name:regions.of(code) ?? code})).sort((a,b)=>a.name.localeCompare(b.name)).map(({code,name})=><option value={code}>{name}</option>)}</select></label>
+    <label>Street address<input id="delivery-street" autocomplete="shipping address-line1" placeholder="House or building number and street" required maxlength="150" /></label>
+    <label>Apartment, suite or unit (optional)<input id="delivery-unit" autocomplete="shipping address-line2" maxlength="80" /></label>
+    <div class="grid gap-3 sm:grid-cols-[2fr_1.5fr_1fr]">
+      <label><span id="delivery-city-label">City</span><input id="delivery-city" autocomplete="shipping address-level2" required maxlength="80" /></label>
+      <label>State<select id="delivery-us-region" autocomplete="shipping address-level1"><option value="">Select a state</option>{states.map(code=><option value={code}>{code}</option>)}</select></label>
+      <label hidden>Province or region (if applicable)<input id="delivery-region" autocomplete="shipping address-level1" maxlength="80" /></label>
+      <label><span id="delivery-post-label">ZIP code</span><input id="delivery-post" autocomplete="shipping postal-code" maxlength="20" /></label>
+    </div>
+  </div><input type="hidden" id="delivery-combined" name="address" />
+</fieldset><p class="my-2.5 text-xs">Add-ons</p><label class="flex items-center gap-2 rounded-md border border-[#dad8e7] px-2.5 py-2"><input type="checkbox" name="packaging" value="Discreet Packaging" /><span>Discreet Packaging</span><strong class="ml-auto shrink-0">+$15.00</strong></label><div class="mt-2 flex justify-between gap-4 border-t border-[#dad8e7] pt-2 font-bold"><span>Total</span><output id="shipping-total" class="max-w-32 text-right" aria-live="polite">Please select a shipping method.</output></div></section><section id="payment-information" class="mt-4 rounded-xl border border-[#dad8e7] bg-[#f1effb] p-4 text-[#17182b] sm:p-5" aria-labelledby="payment-heading">
+  <h2 id="payment-heading" class="mb-4 text-base font-bold">Payment Information</h2>
+  <div class="grid gap-1.5" role="radiogroup" aria-labelledby="payment-heading">
+    {methods.map((method, i) => <label class="flex cursor-pointer items-center gap-2 rounded-md border border-[#dad8e7] bg-[#ededfa] px-3 py-2 text-sm has-[:checked]:border-[#5b45d2] has-[:checked]:bg-[#dddaF8]"><input class="accent-[#5b45d2]" type="radio" name="payment_method" required value={method.name} data-payment-choice={i} /><span aria-hidden="true" class="font-bold text-[#513bc4]">{method.icon}</span>{method.name}</label>)}
+  </div>
+  {methods.map((method, i) => <div hidden data-payment-panel={i} class="mx-auto mt-4 max-w-[375px] rounded-xl border border-[#dad8e7] bg-[#ededfa] p-4 text-sm">
+    <h3 class="font-bold">{method.name}</h3>
+    {method.network && <p class="mt-1 text-xs">Network: {method.network}</p>}
+    <div class="my-2 flex items-center gap-2"><input aria-label={`${method.name} payment destination`} readonly value={method.address} class="min-w-0 flex-1 rounded bg-white/70 px-2 py-1.5 font-mono text-xs text-[#17182b]" /><button type="button" data-copy class="rounded-md border border-[#5b45d2] px-2 py-1 text-xs font-semibold">Copy</button></div>
+    {method.guidance && <p class="mb-2 border-l-2 border-[#5b45d2] py-1 pl-2 text-xs">{method.guidance}</p>}
+    <p class="border-t border-[#dad8e7] pt-2 text-xs">Confirm the order total and payment instructions before sending funds.</p><p data-copy-status role="status" class="text-xs"></p>
+  </div>)}
+</section></div><div id="checkout-cart"><CartShipping client:load lang="en" shopHref="/" note="Only submit this form after receiving confirmed payment instructions." labels={{order:'Submit an order for review',orderHint:'Complete your contact and delivery details, select the method you used, and enter your payment reference. For crypto, enter the transaction hash as your payment reference.',send:'Submit for review',sent:'Order request received — Pending verification.'}} fields={[{name:'payment_reference',label:'Transaction ID or payment reference',type:'text',required:true}]} /></div></main></Site>
+<script>
+const section = document.querySelector('#payment-information');
+function selectMethod(value: string) {
+  section?.querySelectorAll<HTMLInputElement>('[data-payment-choice]').forEach((radio) => {
+    radio.checked = radio.value === value;
+    const panel = section.querySelector<HTMLElement>(`[data-payment-panel="${radio.dataset.paymentChoice}"]`);
+    if (panel) panel.hidden = !radio.checked;
+  });
+}
+const options = document.querySelector<HTMLElement>('#checkout-options');
+const cart = document.querySelector('#checkout-cart');
+function mountOptions() {
+  const reference = cart?.querySelector<HTMLInputElement>('[name="payment_reference"]');
+  const field = reference?.parentElement;
+  if (options && field && options.nextElementSibling !== field) {
+    const original = field.closest('form')?.querySelector<HTMLInputElement | HTMLTextAreaElement>('textarea[name="address"], input[name="address"]:not([type="hidden"]), textarea[name="shipping_address"], input[name="shipping_address"]');
+    if (original) { original.disabled = true; original.parentElement!.hidden = true; }
+    field.before(options);
+    options.hidden = false;
+  }
+}
+if (cart) {
+  new MutationObserver(mountOptions).observe(cart, { childList: true, subtree: true });
+  mountOptions();
+}
+function syncAddress() {
+  const fieldset = document.querySelector<HTMLFieldSetElement>('#delivery-fields');
+  if (!fieldset) return;
+  const mode = options?.querySelector<HTMLInputElement>('[name="shipping_method"]:checked')?.value;
+  const domestic = mode === 'USA domestic';
+  fieldset.hidden = !mode;
+  fieldset.disabled = !mode;
+  const country = fieldset.querySelector<HTMLSelectElement>('#delivery-country')!;
+  country.disabled = domestic || !mode;
+  country.required = !domestic && !!mode;
+  country.parentElement!.hidden = domestic || !mode;
+  fieldset.querySelector('#delivery-hint')!.textContent = domestic ? 'Shipping within the United States.' : 'Choose the destination country and enter the address as used locally.';
+  fieldset.querySelector('#delivery-city-label')!.textContent = domestic ? 'City' : 'City or locality';
+  const state = fieldset.querySelector<HTMLSelectElement>('#delivery-us-region')!;
+  const region = fieldset.querySelector<HTMLInputElement>('#delivery-region')!;
+  state.disabled = !domestic;
+  state.required = domestic;
+  state.parentElement!.hidden = !domestic;
+  region.disabled = domestic;
+  region.parentElement!.hidden = domestic;
+  const post = fieldset.querySelector<HTMLInputElement>('#delivery-post')!;
+  post.required = domestic;
+  post.inputMode = domestic ? 'numeric' : 'text';
+  if (domestic) post.pattern = '[0-9]{5}(-[0-9]{4})?';
+  else post.removeAttribute('pattern');
+  fieldset.querySelector('#delivery-post-label')!.textContent = domestic ? 'ZIP code' : 'Postal code (if applicable)';
+  const value = (id: string) => fieldset.querySelector<HTMLInputElement>(`#delivery-${id}`)!.value.trim();
+  const locality = domestic ? [value('city'), [state.value, value('post')].filter(Boolean).join(' ')].filter(Boolean).join(', ') : [value('city'), region.value.trim(), value('post')].filter(Boolean).join(', ');
+  const destination = domestic ? 'United States' : country.value ? country.selectedOptions[0]?.text : '';
+  fieldset.querySelector<HTMLInputElement>('#delivery-combined')!.value = [value('street'),value('unit'),locality,destination].filter(Boolean).join('\n');
+}
+options?.addEventListener('input', syncAddress);
+options?.addEventListener('change', () => {
+  syncAddress();
+  const selected = options.querySelector<HTMLInputElement>('[name="shipping_method"]:checked');
+  const packaging = options.querySelector<HTMLInputElement>('[name="packaging"]')?.checked ?? false;
+  document.dispatchEvent(new CustomEvent('cart-shipping-change', { detail: { fee: Number(selected?.dataset.fee ?? 0), packaging } }));
+});
+section?.addEventListener('change', (event) => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || input.name !== 'payment_method') return;
+  selectMethod(input.value);
+  const reference = cart?.querySelector<HTMLInputElement>('[name="payment_reference"]');
+  const label = reference?.previousElementSibling?.firstChild;
+  const crypto = !['Venmo', 'Cash App'].includes(input.value);
+  if (label) label.textContent = crypto ? 'Transaction hash / TXID' : 'Payment reference';
+  if (reference) reference.placeholder = crypto ? 'Paste the transaction hash from your wallet' : 'Enter the payment reference';
+});
+section?.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
+  button.addEventListener('click', async () => {
+    const panel = button.closest('[data-payment-panel]');
+    const address = panel?.querySelector('input');
+    const status = panel?.querySelector('[data-copy-status]');
+    if (!address || !status) return;
+    try {
+      await navigator.clipboard.writeText(address.value);
+      status.textContent = 'Copied.';
+    } catch {
+      address.focus();
+      address.select();
+      status.textContent = 'Address selected. Copy it using your device controls.';
+    }
+  });
+});
+</script>
+<style>
+  #checkout-cart :global([role="status"].space-y-4 > p:first-child) {
+    color: #164532;
+    background-color: #eaf7ef;
+    border-color: #a9d6b8;
+  }
+</style>

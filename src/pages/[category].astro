@@ -1,0 +1,15 @@
+---
+import Site from '../layouts/Site.astro';
+import LabCatalog from '../components/LabCatalog';
+export function getStaticPaths() {
+  return Object.entries({ injectables: 'Injectables', topicals: 'Topicals', peptides: 'Peptides', ancilliaries: 'Ancilliaries', 'aqualyx-clinic': 'Aqualyx Clinic', 'misc-compounds': 'Misc' }).map(([category, label]) => ({ params: { category }, props: { label } }));
+}
+const { label } = Astro.props;
+---
+<Site title={`${label} — Mutant Labs Catalogue`} description={`Browse the ${label} category in the Mutant Labs catalogue.`}>
+  <main class="mx-auto w-full max-w-7xl flex-1 px-5 py-12">
+    <p class="font-mono text-xs font-bold tracking-[.2em] text-primary">MUTANT LABS / CATALOGUE</p>
+    <h1 class="mb-8 mt-3 text-4xl font-black tracking-tight sm:text-6xl">{label}</h1>
+    <LabCatalog client:only="react" category={label === 'Misc' ? 'Misc Compounds' : label} />
+  </main>
+</Site>

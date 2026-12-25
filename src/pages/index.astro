@@ -1,0 +1,36 @@
+---
+import Site from '../layouts/Site.astro';
+import KleapForm from '@/components/KleapForm';
+import LabCatalog from '../components/LabCatalog';
+---
+<Site title="Mutant Labs — Best Sellers & Product Catalogue" description="Browse Mutant Labs best sellers, explore the product catalogue by category, or get in touch with a question about the storefront.">
+<main class="flex-1">
+<section class="store-hero"><div class="mx-auto grid max-w-7xl items-center gap-9 px-5 py-12 md:grid-cols-[1.15fr_.85fr] md:py-20">
+<div><p class="mb-4 text-xs font-bold uppercase tracking-[.22em] text-red-300">Mutant Pharmaceutical</p><h1 class="text-5xl font-black leading-[.96] tracking-[-.055em] sm:text-7xl">Explore the<br/> catalogue<span class="text-red-400">.</span></h1><p class="mt-5 max-w-sm text-base text-neutral-300">Browse Mutant Labs by category. Strictly for laboratory research use.</p><a class="mt-7 inline-flex items-center gap-5 rounded-md bg-primary px-5 py-3 font-bold text-primary-foreground hover:bg-red-800" href="#catalog">Explore products <span aria-hidden="true">→</span></a></div>
+<figure class="overflow-hidden rounded-xl bg-[#fcfcfc] shadow-2xl"><img class="block h-auto w-full" src="/uploads/chat-9f8cb3fa42f983e213d51aa9956328f3a958d14836ffc35fc96188dac8ed5d67.webp" alt="Mutant Pharmaceutical logo in red and black" width="1734" height="907" fetchpriority="high"/></figure>
+</div></section>
+<div class="border-b border-border bg-background"><div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-2 px-5 py-4 text-sm font-semibold"><a class="hover:text-primary" href="#research-use">21+ · Research use only</a><a class="hover:text-primary" href="#dispatch">24-hour dispatch target</a><a class="hover:text-primary" href="#contact">24/7 support <span aria-hidden="true">↗</span></a></div></div>
+<section id="catalog" class="scroll-mt-24 border-y border-border bg-card"><div class="mx-auto max-w-7xl px-5 py-12"><LabCatalog client:only="react" bestSellers /></div></section>
+<section id="research-use" aria-labelledby="research-use-title" class="border-b border-border bg-background">
+  <div class="mx-auto grid max-w-7xl gap-7 px-5 py-12 md:grid-cols-[1fr_2fr]">
+    <div><p class="text-xs font-bold uppercase tracking-widest text-primary">Store information</p><h2 id="research-use-title" class="mt-2 text-3xl font-black tracking-tight">Before you order</h2></div>
+    <div class="divide-y divide-border border-y border-border">
+      <article class="py-5">
+        <h3 class="text-lg font-bold">Laboratory research only · 21+</h3>
+        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">By purchasing, you confirm that you are at least 21 years old and that the materials are strictly for laboratory research. They are not for human or animal consumption or for diagnostic or therapeutic use. Buyers are responsible for proper handling, storage, and compliance with applicable laws and regulations.</p>
+      </article>
+      <article class="py-5">
+        <h3 class="text-lg font-bold">Preparation and handling</h3>
+        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">Solutions are mixed in a laminar flow hood and filtered by hand, one vial at a time. Vials and tools are autoclaved and wiped down with alcohol before use. Filtration and visual clarity do not establish sterility.</p>
+      </article>
+      <article id="dispatch" class="scroll-mt-28 py-5">
+        <h3 class="text-lg font-bold">Dispatch and support</h3>
+        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">We aim to dispatch orders within 24 hours. Where permitted, we ship to all 50 U.S. states. Our target is to email tracking within one hour of dispatch. Support is available 24/7.</p>
+      </article>
+    </div>
+  </div>
+</section>
+<section id="contact" class="mx-auto grid max-w-7xl scroll-mt-24 gap-8 px-5 py-14 md:grid-cols-2"><div><p class="font-mono text-xs font-bold tracking-[.2em] text-primary">02 / GET IN TOUCH</p><h2 class="mt-2 text-4xl font-black tracking-tight">Talk to Mutant Labs</h2><p class="mt-3 text-muted-foreground">Questions about the collection? Send us a message.</p></div><KleapForm client:load formId="contact" title="Send a message" fields={[{name:'name',label:'Name',type:'text',required:true},{name:'email',label:'Email',type:'email',required:true},{name:'message',label:'Message',type:'textarea',required:true}]} submitText="Send message" /></section>
+</main>
+</Site>
+<style>.store-hero{color:#fff;background:radial-gradient(ellipse at 85% 0%,#65131c 0%,transparent 53%),linear-gradient(115deg,#121214,#211317);border-bottom:3px solid #cf1424}.store-hero p:first-child{color:#ffbbc0}.store-hero h1{color:#fff}.store-hero h1 span{color:#ff686f}</style>
