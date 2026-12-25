@@ -1,16 +1,5 @@
 ---
 import Site from '../layouts/Site.astro';
 import LabCatalog from '../components/LabCatalog';
-import { kleapSql } from '@/lib/kleap-db-server';
-export const prerender = false;
-if (Astro.request.headers.get('accept') === 'application/json') {
-  try {
-    const { rows } = await kleapSql('SELECT id, name, description, category, price, currency, image, availability, group_name, pack_label, pack_count, stock, gallery_urls FROM public.products WHERE is_example IS NOT TRUE ORDER BY id', []);
-    return Response.json(rows, { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=86400', Vary: 'Accept' } });
-  } catch {
-    return Response.json({ error: 'Catalogue unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store', Vary: 'Accept' } });
-  }
-}
-Astro.response.headers.set('Vary', 'Accept');
 ---
 <Site title="Product Details — Mutant Labs Catalogue" description="View product details from the Mutant Labs catalogue."><main class="mx-auto w-full max-w-7xl flex-1 px-5 py-12"><a href="/#catalog" class="text-primary underline">← Back to the collection</a><LabCatalog client:only="react" detail /></main></Site>
