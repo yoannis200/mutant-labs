@@ -59,7 +59,11 @@ export default function LabCatalog({ detail = false, category, bestSellers = fal
         if (!Array.isArray(data)) throw new Error('Invalid catalogue');
       } catch (error) {
         const db = getKleapDb();
-        if (!db || controller.signal.aborted) throw error;
+        if (controller.signal.aborted) throw error;
+        if (!db) {
+          if (!cancelled && activeRequest === controller) setStatus('The product database connection was not included in the Kleap export. The website is online-ready, but product listings need the original database connection.');
+          return;
+        }
         const result = await db.from('products').select('*').order('id').abortSignal(controller.signal);
         if (result.error) throw result.error;
         data = result.data;
