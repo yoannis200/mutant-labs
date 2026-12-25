@@ -21,6 +21,13 @@ The supplied ZIP did not contain these files:
 
 This branch removes the missing build-time hooks and the Cloudflare-only adapter, adds a Netlify configuration, and replaces the missing cart module with a basic browser-local cart so the frontend can compile independently.
 
-This does **not** recreate Kleap's hosted database, authentication, payment processing, or order-submission backend. The catalogue still needs the original Neon/Kleap database connection. Customer account and owner management features also depend on backend services not included in the export. The contact form still posts to Kleap's form endpoint. Do not accept real orders until those services are restored and tested.
+This does **not** recreate Kleap's hosted database, authentication, payment processing, or order-submission backend. The original browser database client in `src/lib/kleap-db.ts` expects two build-time public environment variables:
+
+- `PUBLIC_NEON_AUTH_URL`
+- `PUBLIC_NEON_DATA_API_URL`
+
+If Kleap still exposes these values in the project's database/integration settings, add them in Netlify under **Project configuration → Environment variables**, then trigger a fresh deploy. Do not use a private Postgres connection string or database password as either value. If Kleap does not expose these public API URLs, ask Kleap support how to use the project's existing Neon database outside Kleap hosting; the source export alone cannot recover them.
+
+Customer account and owner management features also depend on the original auth/database service. The contact form still posts to Kleap's form endpoint. Do not accept real orders until the database, auth and order-processing flow are restored and tested.
 
 The local cart is for demonstration only. It does not create, store, or transmit orders.
