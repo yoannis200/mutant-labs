@@ -1,0 +1,39 @@
+name: Sync Kleap updates to Netlify branch
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Copy Kleap updates while preserving Netlify fixes
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main netlify-repair
+          git checkout -B netlify-repair origin/netlify-repair
+
+          # Bring over the latest Kleap-managed files from main.
+          # Keep the deployment and compatibility files that make this export build on Netlify.
+          git checkout origin/main -- .             ':(exclude)astro.config.mjs'             ':(exclude)package.json'             ':(exclude)package-lock.json'             ':(exclude)src/pages/product.astro'             ':(exclude)src/components/LabCatalog.tsx'             ':(exclude)src/components/KleapCart.tsx'             ':(exclude)netlify.toml'             ':(exclude)README-NETLIFY.md'             ':(exclude).github/workflows/netlify-build.yml'             ':(exclude).github/workflows/sync-kleap-to-netlify.yml'
+
+          if git diff --cached --quiet && git diff --quiet; then
+            echo "No Kleap changes to copy."
+            exit 0
+          fi
+
+          git add -A
+          git commit -m "Sync latest Kleap website changes to Netlify branch" || exit 0
+          git push origin netlify-repair
