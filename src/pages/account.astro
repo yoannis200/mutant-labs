@@ -29,9 +29,13 @@ import Site from '../layouts/Site.astro';
     </section>
   </main>
 </Site>
-<script is:inline>
-  (() => {
-    const form = document.querySelector('#customer-credentials');
+<script>
+  import { getKleapDb } from '@/lib/kleap-db';
+
+  function mountAccount() {
+    const form = document.querySelector<HTMLFormElement>('#customer-credentials');
+    if (!form || form.dataset.accountMounted) return;
+    form.dataset.accountMounted = 'true';
     const name = form.elements.namedItem('name');
     const email = form.elements.namedItem('email');
     const password = form.elements.namedItem('password');
@@ -42,7 +46,8 @@ import Site from '../layouts/Site.astro';
     const status = document.querySelector('#customer-status');
     const params = new URLSearchParams(location.search);
     const token = params.get('token');
-    const nextPage = params.get('next') === 'desk' ? '/owner' : '/account';
+    const nextPage = params.get('next') === 'desk' || location.hash === '#desk' ? '/owner' : '/account';
+    const accountReturn = location.origin + (nextPage === '/owner' ? '/account?next=desk' : '/account');
     const panel = document.querySelector('#customer-auth');
     const session = document.querySelector('#customer-session');
     const sessionLabel = document.querySelector('#customer-session-label');
@@ -83,13 +88,21 @@ import Site from '../layouts/Site.astro';
       google.hidden = reset || recovery;
     }
     render(token ? 'reset' : 'signin');
-    toggle.onclick = () => { if (!busy) render(mode === 'signin' ? 'signup' : 'signin'); };
-    forgot.onclick = () => { if (!busy) render('forgot'); };
+    status.textContent = '';
+    toggle.onclick = () => {
+      if (busy) return;
+      render(mode === 'signin' ? 'signup' : 'signin');
+      status.textContent = '';
+      (mode === 'signup' ? name : email).focus();
+    };
+    forgot.onclick = () => { if (!busy) { render('forgot'); status.textContent = ''; email.focus(); } };
     async function connect() {
       try {
-        const detail = await window.customerAccountConnection?.();
-        if (!detail) throw Error();
-        auth = detail.auth;
+        auth = getKleapDb()?.auth;
+        if (!auth) {
+          status.textContent = 'The store’s account service is unavailable. You can still browse as a guest.';
+          return false;
+        }
         status.textContent = '';
         if (!token) void checkSession().catch(() => { status.textContent = 'Could not check your session. You can still try signing in.'; });
         return true;
@@ -98,10 +111,8 @@ import Site from '../layouts/Site.astro';
         return false;
       }
     }
-    window.addEventListener('customer-auth-ready', () => { if (!auth && !busy) void connect(); });
-    if (window.customerAccountConnection) void connect();
+    void connect();
     submit.disabled = google.disabled = false;
-    status.textContent = '';
     async function run(action, success) {
       if (busy) return;
       busy = submit.disabled = google.disabled = true;
@@ -109,7 +120,7 @@ import Site from '../layouts/Site.astro';
       try {
         if (!auth && !await connect()) return;
         const result = await action();
-        if (result?.error) { status.textContent = result.error.message || 'This request could not be completed.'; return; }
+        if (!result || result.error) { status.textContent = result?.error?.message || 'This request could not be completed.'; return; }
         await success(result);
       } catch { status.textContent = 'Could not reach customer accounts. Please try again.'; }
       finally { busy = submit.disabled = google.disabled = false; }
@@ -118,28 +129,26 @@ import Site from '../layouts/Site.astro';
       event.preventDefault();
       const address = email.value.trim();
       const secret = password.value;
-      if (mode === 'signup') run(() => auth.signUp.email({ email: address, password: secret, name: name.value.trim() }), async () => {
+      if (mode === 'signup') run(() => auth.signUp.email({ email: address, password: secret, name: name.value.trim(), callbackURL: accountReturn }), async (result) => {
+        if (!result.data?.user) { status.textContent = 'Account creation was not confirmed. Please try again.'; return; }
         if (!await checkSession()) { render('signin'); status.textContent = 'Account created. Check your email if verification is required, then sign in.'; }
       });
       else if (mode === 'reset') run(() => auth.resetPassword({ token, newPassword: secret }), () => {
-        history.replaceState(null, '', location.pathname);
+        history.replaceState(null, '', nextPage === '/owner' ? '/account?next=desk' : '/account');
         render('signin'); status.textContent = 'Password updated. You can now sign in.';
       });
-      else if (mode === 'forgot') run(() => auth.requestPasswordReset({ email: address, redirectTo: location.origin + location.pathname }), () => {
+      else if (mode === 'forgot') run(() => auth.requestPasswordReset({ email: address, redirectTo: accountReturn }), () => {
         status.textContent = 'If an account exists for that email, a reset link will be sent.';
       });
       else run(() => auth.signIn.email({ email: address, password: secret }), async () => {
         if (!await checkSession()) status.textContent = 'Sign-in did not start a session. Please try again.';
       });
     });
-    google.onclick = () => run(() => auth.signIn.social({ provider: 'google', callbackURL: location.origin + (nextPage === '/owner' ? '/account?next=desk' : '/account') }), () => { status.textContent = 'Opening Google sign-in…'; });
-  })();
-</script>
-<script>
-  const accountWindow = window as Window & { customerAccountConnection?: () => Promise<ReturnType<typeof import('@/lib/kleap-db').getKleapDb> | null> };
-  accountWindow.customerAccountConnection = async () => {
-    const { getKleapDb } = await import('@/lib/kleap-db');
-    return getKleapDb();
-  };
-  window.dispatchEvent(new Event('customer-auth-ready'));
+    google.onclick = () => run(() => auth.signIn.social({ provider: 'google', callbackURL: accountReturn }), (result) => {
+      if (!result.data?.url) { status.textContent = 'Google sign-in did not start. Try again or sign in with email.'; return; }
+      status.textContent = 'Opening Google sign-in…';
+    });
+  }
+  mountAccount();
+  document.addEventListener('astro:page-load', mountAccount);
 </script>
